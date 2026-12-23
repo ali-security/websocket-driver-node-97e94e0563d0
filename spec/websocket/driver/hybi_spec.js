@@ -55,6 +55,24 @@ test.describe("Hybi", function() { with(this) {
         driver().start()
       }})
 
+      it("parses messages written before calling start()", function() { with(this) {
+        driver().io.write(Buffer.from([0x81, 0x82, 0x00, 0x00, 0x00, 0x00, 0x48, 0x69]))
+        assertEqual( "", message )
+        driver().start()
+        assertEqual( "Hi", message )
+      }})
+
+      it("does not buffer more than maxLength bytes written before calling start()", function() { with(this) {
+        options().maxLength = 8
+        driver().io.write(Buffer.from([0x81, 0x83, 0x00, 0x00, 0x00, 0x00, 0x48, 0x69, 0x21]))
+        assertEqual( "", message )
+        assertEqual( "WebSocket frame length too large", error.message )
+        assertEqual( [1009, "WebSocket frame length too large"], close )
+        assertEqual( "closed", driver().getState() )
+        assertEqual( false, driver().start() )
+        assertEqual( "", message )
+      }})
+
       it("returns true", function() { with(this) {
         assertEqual( true, driver().start() )
       }})
@@ -241,6 +259,16 @@ test.describe("Hybi", function() { with(this) {
       it("changes the state to closed", function() { with(this) {
         driver().close()
         assertEqual( "closed", driver().getState() )
+      }})
+
+      it("does not buffer data written after closing before calling start()", function() { with(this) {
+        options().maxLength = 1024
+        driver().close()
+        var chunk = Buffer.alloc(1024)
+        for (var i = 0; i < 100; i++) driver().io.write(chunk)
+        assertEqual( 0, driver()._reader.getSize() )
+        assertEqual( "", message )
+        assertEqual( false, driver().start() )
       }})
     }})
   }})

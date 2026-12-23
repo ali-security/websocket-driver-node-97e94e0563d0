@@ -66,6 +66,22 @@ test.describe("Draft76", function() { with(this) {
         driver().start()
       }})
 
+      it("parses messages written before calling start()", function() { with(this) {
+        driver().io.write(Buffer.from([0x00, 0x48, 0x69, 0xff]))
+        assertEqual( "", message )
+        driver().start()
+        assertEqual( "Hi", message )
+      }})
+
+      it("does not buffer more than maxLength bytes written before calling start()", function() { with(this) {
+        options().maxLength = 10
+        driver().io.write(Buffer.from([0x00, 0x48, 0x69, 0xff]))
+        assertEqual( true, close )
+        assertEqual( "closed", driver().getState() )
+        assertEqual( false, driver().start() )
+        assertEqual( "", message )
+      }})
+
       it("returns true", function() { with(this) {
         assertEqual( true, driver().start() )
       }})

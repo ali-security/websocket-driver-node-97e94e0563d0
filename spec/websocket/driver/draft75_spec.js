@@ -1,5 +1,6 @@
 var Draft75 = require("../../../lib/websocket/driver/draft75"),
-    test    = require('jstest').Test
+    test    = require('jstest').Test,
+    Buffer  = require('safe-buffer').Buffer
 
 test.describe("Draft75", function() { with(this) {
   define("request", function() {
@@ -48,6 +49,22 @@ test.describe("Draft75", function() { with(this) {
             "WebSocket-Location: ws://www.example.com/socket\r\n" +
             "\r\n"))
         driver().start()
+      }})
+
+      it("parses messages written before calling start()", function() { with(this) {
+        driver().io.write(Buffer.from([0x00, 0x48, 0x69, 0xff]))
+        assertEqual( "", message )
+        driver().start()
+        assertEqual( "Hi", message )
+      }})
+
+      it("does not buffer more than maxLength bytes written before calling start()", function() { with(this) {
+        options().maxLength = 3
+        driver().io.write(Buffer.from([0x00, 0x48, 0x69, 0xff]))
+        assertEqual( true, close )
+        assertEqual( "closed", driver().getState() )
+        assertEqual( false, driver().start() )
+        assertEqual( "", message )
       }})
 
       it("returns true", function() { with(this) {
